@@ -9,7 +9,7 @@ router.get('/', async (_req, res, next) => {
 
     res.status(200).json({
       status: 'ok',
-      database: 'connected',
+      database: pool.isMock ? 'mocked' : 'connected',
     });
   } catch (error) {
     next(error);

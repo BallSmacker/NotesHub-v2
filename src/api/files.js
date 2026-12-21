@@ -8,8 +8,11 @@ export async function fetchResourcePdfUrl(resourceId) {
 }
 
 // Downloads through the server's /download route, which also records the download.
-export async function downloadResourcePdf(resourceId) {
-  const response = await http.get(`/resources/${safeId(resourceId)}/download`, { responseType: 'blob' });
+export async function downloadResourcePdf(resourceId, { onDownloadProgress } = {}) {
+  const response = await http.get(`/resources/${safeId(resourceId)}/download`, {
+    responseType: 'blob',
+    onDownloadProgress,
+  });
   const filename = filenameFrom(response.headers['content-disposition']) || 'resource.pdf';
   const url = URL.createObjectURL(response.data);
   const link = document.createElement('a');

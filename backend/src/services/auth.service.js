@@ -18,6 +18,9 @@ async function issueSession(client, user) {
 }
 
 export async function register({ name, username, password, recoveryCode }) {
+  if (pool.isMock) {
+    throw Object.assign(new Error('Database is not connected'), { status: 503 });
+  }
   const normalizedUsername = username.trim().toLowerCase();
   const passwordHash = await hashPassword(password);
   const recoveryCodeHash = await hashRecoveryCode(recoveryCode);

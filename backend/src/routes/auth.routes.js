@@ -1,5 +1,5 @@
 import { Router } from 'express';
-import rateLimit from 'express-rate-limit';
+import { createRateLimiter } from '../utils/rate-limit.js';
 import { registerController, loginController, refreshController, logoutController, recoveryController } from '../controllers/auth.controller.js';
 import { authenticate } from '../middleware/auth.middleware.js';
 import { pool } from '../database/pool.js';
@@ -7,11 +7,11 @@ import { pool } from '../database/pool.js';
 const router = Router();
 // Refresh runs on every page load and roughly every 15 minutes per signed-in user. Its safety comes from the 256-bit
 // refresh token, not from the password limiter, so it gets its own, much higher limit.
-const refreshLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 600, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many requests. Try again later.' } });
+const refreshLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 600, message: { error: 'Too many requests. Try again later.' } });
 // Login counts only failed attempts: a successful sign-in never uses up the budget, so people who sign in often
 // (several devices, a shared network) are not locked out, while password guessing is still limited.
-const loginLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many failed sign-in attempts. Try again later.' } });
-const authLimiter = rateLimit({ windowMs: 15 * 60 * 1000, limit: 10, standardHeaders: 'draft-8', legacyHeaders: false, message: { error: 'Too many attempts. Try again later.' } });
+const loginLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 10, skipSuccessfulRequests: true, message: { error: 'Too many failed sign-in attempts. Try again later.' } });
+const authLimiter = createRateLimiter({ windowMs: 15 * 60 * 1000, limit: 10, message: { error: 'Too many attempts. Try again later.' } });
 
 router.post('/register', authLimiter, registerController);
 router.post('/login', loginLimiter, loginController);

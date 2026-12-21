@@ -9,6 +9,6 @@ const proxy = { '/api': { target: process.env.API_TARGET || 'http://localhost:50
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  server: { proxy },
-  preview: { proxy },
+  server: { host: '0.0.0.0', port: 3000, allowedHosts: true, proxy },
+  preview: { host: '0.0.0.0', port: 3000, proxy },
 });

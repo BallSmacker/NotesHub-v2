@@ -1,26 +1,26 @@
-import argon2 from 'argon2';
+import { hash, verify, Algorithm } from '@node-rs/argon2';
 
 const HASH_OPTIONS = {
-    type: argon2.argon2id,
+    algorithm: Algorithm.Argon2id,
 };
 
 export async function hashPassword(password) {
     if (typeof password !== 'string' || password.length === 0) {
         throw new Error('Password must be a non-empty string');
     }
-    return argon2.hash(password, HASH_OPTIONS);
+    return hash(password, HASH_OPTIONS);
 }
 
-export async function verifyPassword(hash, password) {
+export async function verifyPassword(passwordHash, password) {
     if (
-        typeof hash !== 'string' ||
+        typeof passwordHash !== 'string' ||
         typeof password !== 'string' ||
-        !hash.startsWith('$argon2id$')        
+        !passwordHash.startsWith('$argon2id$')
     ) {
         return false;
     }
     try {
-        return await argon2.verify(hash, password);
+        return await verify(passwordHash, password);
     } catch {
         return false;
     }
