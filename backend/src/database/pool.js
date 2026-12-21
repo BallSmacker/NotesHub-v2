@@ -47,6 +47,7 @@ if (usingMock) {
       database: env.database.name,
       user: env.database.user,
       password: env.database.password,
+      ssl: { rejectUnauthorized: true },
       max: 10,
       idleTimeoutMillis: 30_000,
       connectionTimeoutMillis: 2_000,
