@@ -1,0 +1,11 @@
+@import "tailwindcss";
+
+/*
+  Global styles and design tokens belong here (the designer's area), for example:
+
+  @theme {
+    --color-brand: #1d6fb8;
+  }
+
+  Layout and page styles can use Tailwind classes directly in the components.
+*/
