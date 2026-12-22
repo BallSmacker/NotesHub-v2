@@ -26,12 +26,10 @@ export const env = {
   host: '0.0.0.0',
   nodeEnv: process.env.NODE_ENV || 'development',
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
-  dbConfigured: true,
   jwtAccessSecret,
   accessTokenTtl: '15m',
   refreshTokenDays: 30,
   trustProxy: process.env.TRUST_PROXY !== undefined && process.env.TRUST_PROXY !== '' ? Number(process.env.TRUST_PROXY) : 1,
-  // Private PDF storage. Never inside a publicly served directory.
   storageDir: path.resolve(backendRoot, process.env.STORAGE_DIR || 'storage/pdfs'),
   maxPdfBytes: Math.round(Number(process.env.MAX_PDF_SIZE_MB || 25) * 1024 * 1024),
   dbConfigured,
