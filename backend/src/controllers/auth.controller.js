@@ -7,12 +7,12 @@ const cookieName = 'noteshub_refresh';
 const cookieOptions = {
   httpOnly: true,
   secure: env.nodeEnv === 'production',
-  sameSite: 'lax',
+  sameSite: env.nodeEnv === 'production' ? 'none' : 'lax',
   path: '/api/v1/auth',
   maxAge: env.refreshTokenDays * 24 * 60 * 60 * 1000,
 };
 function setRefreshCookie(res, token) { res.cookie(cookieName, token, cookieOptions); }
-function clearRefreshCookie(res) { res.clearCookie(cookieName, { httpOnly: true, secure: env.nodeEnv === 'production', sameSite: 'lax', path: '/api/v1/auth' }); }
+function clearRefreshCookie(res) { res.clearCookie(cookieName, { httpOnly: true, secure: env.nodeEnv === 'production', sameSite: env.nodeEnv === 'production' ? 'none' : 'lax', path: '/api/v1/auth' }); }
 function getCookie(req, name) {
   const header = req.headers.cookie;
   if (!header) return null;
