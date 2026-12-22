@@ -58,8 +58,15 @@ if (usingMock) {
     });
     // Probe once at startup so pool.isMock is accurate before the first user request.
     realPool.query('SELECT 1').catch((error) => {
-      if (isConnectionError(error)) activateMock(error.code || 'unreachable');
-    });
+  console.error('[PostgreSQL] Startup probe failed:', {
+    code: error.code || 'NO_CODE',
+    message: error.message,
+  });
+
+  if (isConnectionError(error)) {
+    activateMock(error.code || 'unreachable');
+  }
+});
   } catch {
     activateMock('init failed');
   }
