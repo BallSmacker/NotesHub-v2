@@ -50,7 +50,7 @@ if (usingMock) {
       ssl: { rejectUnauthorized: true },
       max: 10,
       idleTimeoutMillis: 30_000,
-      connectionTimeoutMillis: 2_000,
+      connectionTimeoutMillis: 10_000,
     });
     realPool.on('error', (error) => {
       if (isConnectionError(error)) activateMock(error.code || 'pool error');
