@@ -26,6 +26,7 @@ export const env = {
   host: '0.0.0.0',
   nodeEnv: process.env.NODE_ENV || 'development',
   frontendUrl: process.env.FRONTEND_URL || 'http://localhost:3000',
+  dbConfigured: true,
   jwtAccessSecret,
   accessTokenTtl: '15m',
   refreshTokenDays: 30,
