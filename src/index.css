@@ -305,14 +305,15 @@
    Glossy Frutiger Aero Glass Surfaces & Sheen
    ============================================================ */
 
-.aero-glass {
-  position: relative;
-  background: var(--surface-glass);
-  border: 1px solid var(--border-glass);
-  box-shadow: var(--shadow-glass);
-  backdrop-filter: blur(18px) saturate(160%);
-  -webkit-backdrop-filter: blur(18px) saturate(160%);
-}
+@layer components {
+  .aero-glass {
+    position: relative;
+    background: var(--surface-glass);
+    border: 1px solid var(--border-glass);
+    box-shadow: var(--shadow-glass);
+    backdrop-filter: blur(18px) saturate(160%);
+    -webkit-backdrop-filter: blur(18px) saturate(160%);
+  }
 
 .aero-glass-nav {
   position: relative;
@@ -689,40 +690,83 @@
    Organic Ambient & Interactive Animations
    ============================================================ */
 
-.aero-shimmer {
-  position: relative;
-  overflow: hidden;
-  background: var(--skeleton-base);
-}
+  .aero-shimmer {
+    position: relative;
+    overflow: hidden;
+    background: var(--skeleton-base);
+  }
 
-.aero-shimmer::after {
-  content: "";
-  position: absolute;
-  inset: 0;
-  transform: translateX(-100%);
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    var(--skeleton-sheen) 50%,
-    transparent 100%
-  );
-  animation: aero-shimmer-slide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  .aero-shimmer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    transform: translateX(-100%);
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      var(--skeleton-sheen) 50%,
+      transparent 100%
+    );
+    animation: aero-shimmer-slide 1.5s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .aero-ripple {
+    position: absolute;
+    border-radius: 9999px;
+    pointer-events: none;
+    background: currentColor;
+    opacity: 0.24;
+    transform: scale(0);
+    animation: aero-ripple-expand 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  }
+
+  .aero-progress-indeterminate {
+    position: relative;
+    overflow: hidden;
+  }
+
+  .aero-progress-indeterminate::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    width: 45%;
+    background: currentColor;
+    opacity: 0.45;
+    border-radius: inherit;
+    animation: aero-progress-glide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+  }
+
+  .aero-float {
+    animation: aero-float-slow 7s ease-in-out infinite;
+  }
+
+  .aero-bubble-drift {
+    animation: aero-bubble-drift 13s ease-in-out infinite;
+  }
+
+  .aero-bubble-rise {
+    animation: aero-bubble-rise 18s ease-in-out infinite;
+  }
+
+  .aero-wave-shift {
+    animation: aero-wave-shift 14s ease-in-out infinite;
+  }
+
+  .aero-ray-breathe {
+    animation: aero-ray-breathe 12s ease-in-out infinite;
+  }
+
+  .aero-grass-sway {
+    transform-origin: bottom center;
+    animation: aero-grass-sway 8s ease-in-out infinite;
+  }
 }
 
 @keyframes aero-shimmer-slide {
   100% {
     transform: translateX(100%);
   }
-}
-
-.aero-ripple {
-  position: absolute;
-  border-radius: 9999px;
-  pointer-events: none;
-  background: currentColor;
-  opacity: 0.24;
-  transform: scale(0);
-  animation: aero-ripple-expand 520ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
 @keyframes aero-ripple-expand {
@@ -732,21 +776,6 @@
   }
 }
 
-.aero-progress-indeterminate {
-  position: relative;
-  overflow: hidden;
-}
-.aero-progress-indeterminate::after {
-  content: "";
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  width: 45%;
-  background: currentColor;
-  opacity: 0.45;
-  border-radius: inherit;
-  animation: aero-progress-glide 1.15s cubic-bezier(0.4, 0, 0.2, 1) infinite;
-}
 @keyframes aero-progress-glide {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(260%); }
@@ -798,30 +827,6 @@
   50% { transform: rotate(2.4deg); }
 }
 
-.aero-float {
-  animation: aero-float-slow 7s ease-in-out infinite;
-}
-
-.aero-bubble-drift {
-  animation: aero-bubble-drift 13s ease-in-out infinite;
-}
-
-.aero-bubble-rise {
-  animation: aero-bubble-rise 18s ease-in-out infinite;
-}
-
-.aero-wave-shift {
-  animation: aero-wave-shift 14s ease-in-out infinite;
-}
-
-.aero-ray-breathe {
-  animation: aero-ray-breathe 12s ease-in-out infinite;
-}
-
-.aero-grass-sway {
-  transform-origin: bottom center;
-  animation: aero-grass-sway 8s ease-in-out infinite;
-}
 
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
@@ -845,9 +850,6 @@
   }
 }
 
-.tabular-nums {
-  font-variant-numeric: tabular-nums;
-}
 
 ::-webkit-scrollbar {
   width: 10px;

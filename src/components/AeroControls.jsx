@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useId, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Bookmark, Check, Download, Loader2, Moon, Search, Sun, X, AlertCircle } from 'lucide-react';
 import { useTheme } from './ThemeProvider.jsx';
@@ -433,36 +433,155 @@ export function SlidingTabs({ options, value, onChange, layoutId, label = 'Optio
   );
 }
 
-// Micro-interaction #8 (Origin-aware menu/popover with viewport awareness and Escape dismissal)
-export function OriginMenu({ trigger, children, align = 'right', className = '', label = 'Menu' }) {
+const VIEWPORT_MARGIN = 12;
+
+// Keeps an open absolutely positioned menu fully inside the viewport with a 12px margin on all four sides.
+function useKeepInViewport(ref, open) {
+  useLayoutEffect(() => {
+    if (!open || !ref.current) return undefined;
+
+    const clamp = () => {
+      if (!ref.current) return;
+      const node = ref.current;
+      // Reset any previous adjustment and pause animation transform while measuring resting bounds.
+      const prevTransform = node.style.transform;
+      node.style.right = '';
+      node.style.marginTop = '';
+      node.style.maxHeight = '';
+      node.style.overflowY = '';
+      node.style.transform = 'none';
+
+      const rect = node.getBoundingClientRect();
+      const vw = document.documentElement.clientWidth || window.innerWidth;
+      const vh = document.documentElement.clientHeight || window.innerHeight;
+
+      let shiftX = 0;
+      if (rect.right > vw - VIEWPORT_MARGIN) shiftX = vw - VIEWPORT_MARGIN - rect.right;
+      if (rect.left + shiftX < VIEWPORT_MARGIN) shiftX = VIEWPORT_MARGIN - rect.left;
+
+      let shiftY = 0;
+      if (rect.bottom > vh - VIEWPORT_MARGIN) shiftY = vh - VIEWPORT_MARGIN - rect.bottom;
+      if (rect.top + shiftY < VIEWPORT_MARGIN) shiftY = VIEWPORT_MARGIN - rect.top;
+
+      if (shiftX !== 0) node.style.right = `${-shiftX}px`;
+      if (shiftY !== 0) node.style.marginTop = `${8 + shiftY}px`;
+
+      const maxAvailableHeight = vh - VIEWPORT_MARGIN * 2;
+      if (rect.height > maxAvailableHeight) {
+        node.style.maxHeight = `${Math.max(120, maxAvailableHeight)}px`;
+        node.style.overflowY = 'auto';
+      }
+
+      node.style.transform = prevTransform;
+    };
+
+    clamp();
+    window.addEventListener('resize', clamp, { passive: true });
+    return () => window.removeEventListener('resize', clamp);
+  }, [ref, open]);
+}
+
+function getMenuItems(container) {
+  if (!container) return [];
+  return Array.from(
+    container.querySelectorAll('[role="menuitem"], a[href], button:not(:disabled)'),
+  ).filter((el) => el.getAttribute('aria-hidden') !== 'true');
+}
+
+// Micro-interaction #8 (Origin-aware menu/popover with viewport awareness and Escape/keyboard handling)
+export function OriginMenu({ trigger, children, className = '', label = 'Menu' }) {
   const [open, setOpen] = useState(false);
   const wrapRef = useRef(null);
+  const triggerRef = useRef(null);
+  const menuRef = useRef(null);
+  const focusFirstOnOpenRef = useRef(false);
   const reduced = useReducedMotion();
+
+  useKeepInViewport(menuRef, open);
+
+  const focusTrigger = useCallback(() => {
+    triggerRef.current?.querySelector('button, [role="button"], a[href]')?.focus();
+  }, []);
+
+  const closeMenu = useCallback((restoreFocus = false) => {
+    setOpen(false);
+    if (restoreFocus) focusTrigger();
+  }, [focusTrigger]);
 
   useEffect(() => {
     if (!open) return undefined;
+    if (focusFirstOnOpenRef.current) {
+      focusFirstOnOpenRef.current = false;
+      const items = getMenuItems(menuRef.current);
+      items[0]?.focus();
+    }
+
     const onPointerDown = (e) => {
       if (wrapRef.current && !wrapRef.current.contains(e.target)) setOpen(false);
     };
     const onKeyDown = (e) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        closeMenu(true);
+        return;
+      }
+      if (!menuRef.current) return;
+      const items = getMenuItems(menuRef.current);
+      if (!items.length) return;
+      const activeIdx = items.indexOf(document.activeElement);
+      if (e.key === 'ArrowDown') {
+        e.preventDefault();
+        items[(activeIdx + 1) % items.length]?.focus();
+      } else if (e.key === 'ArrowUp') {
+        e.preventDefault();
+        items[(activeIdx - 1 + items.length) % items.length]?.focus();
+      } else if (e.key === 'Home') {
+        e.preventDefault();
+        items[0]?.focus();
+      } else if (e.key === 'End') {
+        e.preventDefault();
+        items[items.length - 1]?.focus();
+      }
     };
+    const onFocusOut = (e) => {
+      if (wrapRef.current && e.relatedTarget && !wrapRef.current.contains(e.relatedTarget)) {
+        setOpen(false);
+      }
+    };
+
+    const wrapEl = wrapRef.current;
     document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
+    wrapEl?.addEventListener('focusout', onFocusOut);
     return () => {
       document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
+      wrapEl?.removeEventListener('focusout', onFocusOut);
     };
-  }, [open]);
+  }, [open, closeMenu]);
+
+  const handleTriggerKeyDown = (e) => {
+    if (!open && e.key === 'ArrowDown') {
+      e.preventDefault();
+      focusFirstOnOpenRef.current = true;
+      setOpen(true);
+    }
+  };
 
   return (
     <div ref={wrapRef} className={`relative inline-flex ${className}`}>
-      <div onClick={() => setOpen((o) => !o)} className="inline-flex">
+      <div
+        ref={triggerRef}
+        onClick={() => setOpen((o) => !o)}
+        onKeyDown={handleTriggerKeyDown}
+        className="inline-flex"
+      >
         {typeof trigger === 'function' ? trigger({ open, toggle: () => setOpen((o) => !o) }) : trigger}
       </div>
       <AnimatePresence>
         {open && (
           <motion.div
+            ref={menuRef}
             role="menu"
             aria-label={label}
             initial={reduced ? false : { opacity: 0, scale: 0.92, y: -6 }}
@@ -470,16 +589,14 @@ export function OriginMenu({ trigger, children, align = 'right', className = '',
             exit={reduced ? undefined : { opacity: 0, scale: 0.94, y: -4 }}
             transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
             style={{
-              transformOrigin: align === 'right' ? 'top right' : 'top left',
+              transformOrigin: 'top right',
               background: 'var(--surface-elevated)',
               borderColor: 'var(--border-strong)',
             }}
             onClick={(e) => {
               if (e.target.closest('a, [data-close-menu="true"]')) setOpen(false);
             }}
-            className={`aero-glass absolute top-[calc(100%+10px)] z-40 min-w-[220px] max-w-[90vw] rounded-2xl p-2 ${
-              align === 'right' ? 'right-0' : 'left-0'
-            }`}
+            className="aero-glass absolute right-0 top-full mt-2 z-40 w-64 max-w-[calc(100vw-1.5rem)] rounded-2xl p-2"
           >
             {typeof children === 'function' ? children({ close: () => setOpen(false) }) : children}
           </motion.div>
