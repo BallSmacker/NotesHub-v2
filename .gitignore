@@ -27,6 +27,7 @@ dist-ssr
 .env
 .env.*
 !.env.example
+firebase-applet-config.json
 
 # Backend uploaded PDFs
 backend/storage/pdfs/*
