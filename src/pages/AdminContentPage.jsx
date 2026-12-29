@@ -94,17 +94,23 @@ export default function AdminContentPage() {
 
   return (
     <section className="space-y-6">
-      <div>
-        <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--text-muted)' }}>
-          Administration
-        </p>
-        <h1 className="font-display mt-1 text-3xl font-semibold sm:text-4xl" style={{ color: 'var(--text-primary)' }}>
-          Content manager
-        </h1>
-        <p className="mt-1.5 text-sm" style={{ color: 'var(--text-muted)' }}>
-          Organize semesters, subjects, sections, and PDF uploads. Deleting non-empty nodes is blocked safely by the
-          server.
-        </p>
+      <div className="flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="text-xs font-semibold uppercase tracking-[0.12em]" style={{ color: 'var(--text-muted)' }}>
+            Administration
+          </p>
+          <h1 className="font-display mt-1 text-3xl font-semibold sm:text-4xl" style={{ color: 'var(--text-primary)' }}>
+            Content manager
+          </h1>
+          <p className="mt-1.5 text-sm" style={{ color: 'var(--text-muted)' }}>
+            Organize semesters, subjects, sections, and PDF uploads. Deleting non-empty nodes is blocked safely by the
+            server.
+          </p>
+        </div>
+        <Link to="/admin/upload" className="aero-btn-primary self-start rounded-full px-5 py-2.5 text-sm sm:self-auto">
+          <Upload className="h-4 w-4" aria-hidden="true" />
+          Upload PDF
+        </Link>
       </div>
 
       <AdminSubnav />
@@ -245,13 +251,18 @@ function SemesterPanel({ semester, onChanged }) {
       )}
 
       {subjects.data?.subjects?.map((sub) => (
-        <SubjectRow key={sub.id} subject={sub} onChanged={() => { subjects.reload(); onChanged?.(); }} />
+        <SubjectRow
+          key={sub.id}
+          semesterId={semester.id}
+          subject={sub}
+          onChanged={() => { subjects.reload(); onChanged?.(); }}
+        />
       ))}
     </div>
   );
 }
 
-function SubjectRow({ subject, onChanged }) {
+function SubjectRow({ semesterId, subject, onChanged }) {
   const toast = useToast();
   const [expanded, setExpanded] = useState(false);
   const sections = useAsync(() => (expanded ? listSections(subject.id) : Promise.resolve(null)), [subject.id, expanded]);
@@ -338,7 +349,13 @@ function SubjectRow({ subject, onChanged }) {
           <ErrorMessage error={sections.error} onRetry={sections.reload} />
 
           {sections.data?.sections?.map((sec) => (
-            <SectionRow key={sec.id} section={sec} onChanged={() => { sections.reload(); onChanged?.(); }} />
+            <SectionRow
+              key={sec.id}
+              semesterId={semesterId}
+              subjectId={subject.id}
+              section={sec}
+              onChanged={() => { sections.reload(); onChanged?.(); }}
+            />
           ))}
         </div>
       )}
@@ -346,7 +363,7 @@ function SubjectRow({ subject, onChanged }) {
   );
 }
 
-function SectionRow({ section, onChanged }) {
+function SectionRow({ semesterId, subjectId, section, onChanged }) {
   const toast = useToast();
   const [open, setOpen] = useState(false);
   const res = useAsync(() => (open ? listResources(section.id, { limit: 50 }) : Promise.resolve(null)), [section.id, open]);
@@ -391,7 +408,14 @@ function SectionRow({ section, onChanged }) {
             · {section.resourceCount} files
           </span>
         </button>
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            to={`/admin/upload?semesterId=${encodeURIComponent(semesterId)}&subjectId=${encodeURIComponent(subjectId)}&sectionId=${encodeURIComponent(section.id)}`}
+            className="text-xs font-medium hover:underline"
+            style={{ color: 'var(--accent-text)' }}
+          >
+            Full uploader
+          </Link>
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}

@@ -1,11 +1,12 @@
 import { Link, useLocation } from 'react-router-dom';
 import { motion, useReducedMotion } from 'motion/react';
-import { BarChart3, BellRing, FolderTree, Users } from 'lucide-react';
+import { BarChart3, BellRing, FolderTree, Upload, Users } from 'lucide-react';
 
 const LINKS = [
   { to: '/admin', label: 'Overview', icon: BarChart3, exact: true },
   { to: '/admin/users', label: 'Users', icon: Users },
   { to: '/admin/content', label: 'Content', icon: FolderTree },
+  { to: '/admin/upload', label: 'Upload', icon: Upload },
   { to: '/admin/notifications', label: 'Broadcast', icon: BellRing },
 ];
 

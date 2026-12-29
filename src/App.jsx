@@ -19,6 +19,7 @@ import SettingsPage from './pages/SettingsPage.jsx';
 import AdminOverviewPage from './pages/AdminOverviewPage.jsx';
 import AdminUsersPage from './pages/AdminUsersPage.jsx';
 import AdminContentPage from './pages/AdminContentPage.jsx';
+import AdminUploadPage from './pages/AdminUploadPage.jsx';
 import AdminNotifyPage from './pages/AdminNotifyPage.jsx';
 import NotFoundPage from './pages/NotFoundPage.jsx';
 
@@ -58,6 +59,7 @@ export default function App() {
           <Route path="admin" element={<AdminOverviewPage />} />
           <Route path="admin/users" element={<AdminUsersPage />} />
           <Route path="admin/content" element={<AdminContentPage />} />
+          <Route path="admin/upload" element={<AdminUploadPage />} />
           <Route path="admin/notifications" element={<AdminNotifyPage />} />
         </Route>
 
