@@ -16,6 +16,7 @@ import {
 } from 'lucide-react';
 import { useAuth } from '../auth/useAuth.js';
 import { getUnreadCount } from '../api/student.js';
+import { useActivitySession } from '../hooks/useTracking.js';
 import BrandMark from './BrandMark.jsx';
 import AmbientBackground from './AmbientBackground.jsx';
 import ScrollMemory from './ScrollMemory.jsx';
@@ -41,6 +42,8 @@ export default function Layout() {
   const reduced = useReducedMotion();
   const [mobileOpen, setMobileOpen] = useState(false);
   const [unreadCount, setUnreadCount] = useState(0);
+  // Feeds the admin dashboard's "active users" figure; a no-op while signed out.
+  useActivitySession(isSignedIn);
 
   // Close mobile drawer on route change or Escape key.
   useEffect(() => {

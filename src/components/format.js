@@ -50,3 +50,17 @@ export const CARD_TINTS = [
 export function getCardTint(index = 0) {
   return CARD_TINTS[Math.abs(index) % CARD_TINTS.length];
 }
+
+// Builds a safe, human-readable .pdf filename from a resource title (never exposes a storage UUID).
+export function toPdfFilename(title, fallback = 'document.pdf') {
+  const raw = typeof title === 'string' ? title : '';
+  const cleaned = raw
+    // eslint-disable-next-line no-control-regex
+    .replace(/[\u0000-\u001F\u007F<>:"/\\|?*]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .replace(/^[.\s]+|[.\s]+$/g, '')
+    .slice(0, 120);
+  if (!cleaned) return fallback;
+  return /\.pdf$/i.test(cleaned) ? cleaned : `${cleaned}.pdf`;
+}
