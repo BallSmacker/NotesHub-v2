@@ -67,9 +67,12 @@ export async function removeStored(key) {
 
 export async function commitUpload(tempPath) {
   const publicId = `${FOLDER}/${randomUUID()}.pdf`;
+  const uploadPath = `${tempPath}.pdf`;
 
   try {
-    const result = await cloudinary.uploader.upload(tempPath, {
+    await fs.rename(tempPath, uploadPath);
+
+    const result = await cloudinary.uploader.upload(uploadPath, {
       public_id: publicId,
       resource_type: 'raw',
       type: 'private',
@@ -80,11 +83,13 @@ export async function commitUpload(tempPath) {
 
     if (!isValidKey(result.public_id)) {
       console.error('Unexpected Cloudinary public ID:', result.public_id);
+      await safeDestroy(result.public_id);
       throw new Error('Unexpected Cloudinary public ID');
     }
 
     return result.public_id;
   } finally {
+    await safeUnlink(uploadPath);
     await safeUnlink(tempPath);
   }
 }
