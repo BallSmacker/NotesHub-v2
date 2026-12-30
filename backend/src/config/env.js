@@ -1,8 +1,11 @@
-import 'dotenv/config';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
-const backendRoot = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..', '..');
+const backendRoot = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../..',
+);
+import 'dotenv/config';
 
 const requiredEnv = ['DB_HOST', 'DB_PORT', 'DB_NAME', 'DB_USER', 'DB_PASSWORD', 'JWT_ACCESS_SECRET'];
 for (const key of requiredEnv) {
@@ -21,7 +24,13 @@ export const env = {
   refreshTokenDays: 30,
   trustProxy: process.env.TRUST_PROXY ? Number(process.env.TRUST_PROXY) : false,
   // Private PDF storage. Never inside a publicly served directory.
-  storageDir: path.resolve(backendRoot, process.env.STORAGE_DIR || 'storage/pdfs'),
+  storageDir: path.resolve(
+  backendRoot,
+  process.env.STORAGE_DIR || 'storage/pdfs',
+  ),
+  cloudinaryCloudName: process.env.CLOUDINARY_CLOUD_NAME,
+  cloudinaryApiKey: process.env.CLOUDINARY_API_KEY,
+  cloudinaryApiSecret: process.env.CLOUDINARY_API_SECRET,
   maxPdfBytes: Math.round(Number(process.env.MAX_PDF_SIZE_MB || 25) * 1024 * 1024),
   database: {
     host: process.env.DB_HOST,

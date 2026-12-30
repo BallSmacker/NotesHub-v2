@@ -1,4 +1,3 @@
-import { randomUUID } from 'node:crypto';
 import { pool } from '../database/pool.js';
 import { notFound } from '../utils/http-error.js';
 import { escapeLike, paginationMeta } from '../utils/validate.js';
@@ -75,8 +74,7 @@ export async function searchResources({ q, semesterId, subjectId }, pg) {
 // ---------- Admin: create / update / replace file / delete ----------
 export async function createResource({ sectionId, title, description, tempPath, originalFilename, size, adminId }) {
   if (!(await pool.query('SELECT 1 FROM sections WHERE id = $1', [sectionId])).rowCount) throw notFound('Section not found');
-  const key = `${randomUUID()}.pdf`;
-  await commitUpload(tempPath, key);
+  const key = await commitUpload(tempPath);
   try {
     const { rows } = await pool.query(
       `INSERT INTO resources (section_id, title, description, original_filename, storage_path, file_size, mime_type, uploaded_by)
@@ -108,8 +106,7 @@ export async function replaceResourceFile(id, { tempPath, originalFilename, size
   const existing = await pool.query('SELECT storage_path FROM resources WHERE id = $1', [id]);
   if (!existing.rowCount) throw notFound('Resource not found');
   const oldKey = existing.rows[0].storage_path;
-  const newKey = `${randomUUID()}.pdf`;
-  await commitUpload(tempPath, newKey);
+  const newKey = await commitUpload(tempPath);
   try {
     await pool.query(
       `UPDATE resources SET storage_path = $2, original_filename = $3, file_size = $4, updated_at = now() WHERE id = $1`,
@@ -127,7 +124,11 @@ export async function deleteResource(id) {
 
 // Internal: file location for delivery. Callers must never return this to clients.
 export async function getResourceFileRecord(id) {
-  const { rows } = await pool.query('SELECT id, storage_path, original_filename, file_size FROM resources WHERE id = $1', [id]);
+  const { rows } = await pool.query(
+    `SELECT id, storage_path, original_filename, file_size
+     FROM resources WHERE id = $1`,
+    [id],
+  );
   if (!rows.length) throw notFound('Resource not found');
   return rows[0];
 }

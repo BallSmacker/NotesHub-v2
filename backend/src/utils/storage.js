@@ -1,38 +1,107 @@
+
 import fs from 'node:fs/promises';
 import path from 'node:path';
+import { randomUUID } from 'node:crypto';
+import { v2 as cloudinary } from 'cloudinary';
 import { env } from '../config/env.js';
+
+if (
+  !env.cloudinaryCloudName ||
+  !env.cloudinaryApiKey ||
+  !env.cloudinaryApiSecret
+) {
+  throw new Error('Cloudinary environment variables are missing');
+}
+
+cloudinary.config({
+  cloud_name: env.cloudinaryCloudName,
+  api_key: env.cloudinaryApiKey,
+  api_secret: env.cloudinaryApiSecret,
+});
+
+const FOLDER = 'noteshub-resources';
+const KEY_RE =
+  /^noteshub-resources\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/;
+
 
 export const storageRoot = env.storageDir;
 export const incomingDir = path.join(storageRoot, '.incoming');
-// Only server-generated keys are ever valid: <uuid>.pdf
-const KEY_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/;
 
 export async function ensureStorage() {
   await fs.mkdir(incomingDir, { recursive: true });
 }
 
-// Resolve a stored key to an absolute path, refusing anything that is not a plain server-generated key.
-export function resolveStoragePath(key) {
-  if (typeof key !== 'string' || !KEY_RE.test(key)) return null;
-  const full = path.join(storageRoot, key);
-  return full.startsWith(storageRoot + path.sep) ? full : null;
+export function isValidKey(key) {
+  return typeof key === 'string' && KEY_RE.test(key);
 }
 
 export async function safeUnlink(fullPath) {
   if (!fullPath) return;
-  try { await fs.unlink(fullPath); } catch (e) { if (e.code !== 'ENOENT') console.error('Storage cleanup failed:', e.code || 'unknown'); }
+
+  try {
+    await fs.unlink(fullPath);
+  } catch (error) {
+    if (error.code !== 'ENOENT') {
+      console.error('Temporary file cleanup failed:', error.code || 'unknown');
+    }
+  }
+}
+
+export async function safeDestroy(publicId) {
+  if (!isValidKey(publicId)) return;
+
+  try {
+    await cloudinary.uploader.destroy(publicId, {
+      resource_type: 'raw',
+      type: 'private',
+    });
+  } catch (error) {
+    console.error('Cloudinary cleanup failed:', error.message || error);
+  }
 }
 
 export async function removeStored(key) {
-  await safeUnlink(resolveStoragePath(key));
+  if (!isValidKey(key)) return;
+  await safeDestroy(key);
 }
 
-// Atomically move a validated temp upload into private storage under a new server-generated key.
-export async function commitUpload(tempPath, key) {
-  const dest = resolveStoragePath(key);
-  if (!dest) throw new Error('Invalid storage key');
-  await fs.rename(tempPath, dest);
-  return dest;
+export async function commitUpload(tempPath) {
+  const publicId = `${FOLDER}/${randomUUID()}.pdf`;
+
+  try {
+    const result = await cloudinary.uploader.upload(tempPath, {
+      public_id: publicId,
+      resource_type: 'raw',
+      type: 'private',
+      overwrite: false,
+      use_filename: false,
+      unique_filename: false,
+    });
+
+    if (result.public_id !== publicId) {
+      await safeDestroy(result.public_id);
+      throw new Error('Unexpected Cloudinary public ID');
+    }
+
+    return result.public_id;
+  } finally {
+    await safeUnlink(tempPath);
+  }
+}
+
+export function getSignedFileUrl(
+  publicId,
+  { attachment = false } = {},
+) {
+  if (!isValidKey(publicId)) {
+    throw new Error('Invalid Cloudinary storage key');
+  }
+
+  return cloudinary.utils.private_download_url(publicId, 'pdf', {
+    resource_type: 'raw',
+    expires_at: Math.floor(Date.now() / 1000) + 300,
+    attachment: Boolean(attachment),
+  });
 }
 
 export function sanitizeFilename(name) {
@@ -43,7 +112,6 @@ export function sanitizeFilename(name) {
   return withExt.length > 4 ? withExt : 'document.pdf';
 }
 
-// Content-Disposition with an ASCII fallback and an RFC 5987 UTF-8 filename.
 export function contentDisposition(type, filename) {
   const fallback = filename.replace(/[^\x20-\x7e]/g, '_').replace(/[\\"]/g, '_');
   const encoded = encodeURIComponent(filename).replace(/['()*]/g, (c) => `%${c.charCodeAt(0).toString(16).toUpperCase()}`);
