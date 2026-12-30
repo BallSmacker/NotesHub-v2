@@ -1,6 +1,8 @@
-import { badRequest } from '../utils/http-error.js';
+import { badRequest, notFound } from '../utils/http-error.js';
 import { requireUuid, parsePagination, cleanText } from '../utils/validate.js';
-import { getSignedFileUrl, sanitizeFilename } from '../utils/storage.js';
+import { Readable } from 'node:stream';
+import { pipeline } from 'node:stream/promises';
+import { getSignedFileUrl, sanitizeFilename, contentDisposition } from '../utils/storage.js';
 import * as academic from '../services/academic.service.js';
 import * as resources from '../services/resource.service.js';
 import { recordDownload } from '../services/student.service.js';
@@ -36,15 +38,42 @@ async function deliver(req, res, disposition) {
 
   const url = getSignedFileUrl(record.storage_path, {
     attachment: disposition === 'attachment',
-    filename: sanitizeFilename(record.original_filename),
   });
 
-  res.set({
+  let upstream;
+  try {
+    upstream = await fetch(url);
+  } catch (error) {
+    console.error(`Cloudinary fetch failed [${req.id}]:`, error.message);
+    throw new Error('File storage unavailable');
+  }
+
+  if (!upstream.ok || !upstream.body) {
+    console.error(
+      `Cloudinary returned ${upstream.status} [${req.id}] resource=${record.id}`,
+    );
+    throw notFound('File unavailable');
+  }
+
+  res.status(200).set({
+    'Content-Type': 'application/pdf',
+    'Content-Disposition': contentDisposition(
+      disposition,
+      sanitizeFilename(record.original_filename),
+    ),
     'Cache-Control': 'private, no-store',
     'X-Content-Type-Options': 'nosniff',
   });
 
-  return res.redirect(302, url);
+  const length = upstream.headers.get('content-length');
+  if (length) res.set('Content-Length', length);
+
+  try {
+    await pipeline(Readable.fromWeb(upstream.body), res);
+  } catch (error) {
+    if (!res.headersSent) throw error;
+    res.destroy();
+  }
 }
 
 export const viewFile = (req, res) => deliver(req, res, 'inline');
