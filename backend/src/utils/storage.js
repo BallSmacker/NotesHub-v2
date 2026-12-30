@@ -21,7 +21,7 @@ cloudinary.config({
 
 const FOLDER = 'noteshub-resources';
 const KEY_RE =
-  /^noteshub-resources\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/;
+  /^(?:noteshub-resources\/)?[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}\.pdf$/;
 
 
 export const storageRoot = env.storageDir;
@@ -78,8 +78,8 @@ export async function commitUpload(tempPath) {
       unique_filename: false,
     });
 
-    if (result.public_id !== publicId) {
-      await safeDestroy(result.public_id);
+    if (!isValidKey(result.public_id)) {
+      console.error('Unexpected Cloudinary public ID:', result.public_id);
       throw new Error('Unexpected Cloudinary public ID');
     }
 
